@@ -363,4 +363,8 @@
   watchChats();
   document.addEventListener('visibilitychange', syncChats);
   window.addEventListener('pageshow', syncChats);
+
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('sw.js', { scope: './' });
+  }
 })(window.Perekup);
