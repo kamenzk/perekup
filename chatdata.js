@@ -1,0 +1,361 @@
+(function (P) {
+  'use strict';
+
+  P.ChatData = {
+    first: [15000, 45000], starter: [10000, 15000], stale: 180000,
+    normalSellerChance: 0.6, burstChance: 0.15, typoChance: 0.10,
+    // Price/market ceiling, seconds between visits, chance of a buyer per visit.
+    demand: [[0.85, 20, 28, 1], [1, 30, 44, 1], [1.15, 37, 54, 0.45], [1.2, 45, 60, 0.15], [1.4, 50, 60, 0.025]],
+    replies: {
+      available: ['Ещё продаёте?', 'Still available?'],
+      haggle: ['Торг уместен?', 'Any wiggle room?'],
+      bid: ['Отдадите за {price}?', 'Would you take {price}?'],
+      accept: ['Согласен', 'Sounds good'],
+      techCheck: ['Работает?', 'Does it work?'],
+      techPower: ['Почему не включается?', 'Why won’t it turn on?'],
+      techDefect: ['Что именно не работает?', 'What’s the issue exactly?'],
+      clothesCondition: ['В каком состоянии?', 'What shape is it in?'],
+      clothesHole: ['Насколько большая дырка?', 'How big is that hole?'],
+      collectOriginal: ['Оригинал?', 'Is it an original?'],
+      collectDamage: ['Есть повреждения?', 'Any damage?'],
+      furnitureIssue: ['Что с ним не так?', 'What’s wrong with it?'],
+      bundle: ['Что в комплекте?', 'What does it come with?'],
+      sellReady: ['Да, ещё продаю', 'Yes, still selling'],
+      sellAsk: ['Сколько предложите?', 'What would you offer?'],
+      sellAccept: ['Согласен на {price}', 'I’ll take {price}'],
+      sellPrice: ['Отдам за {price}', 'You can have it for {price}'],
+      pickup: ['Как будете забирать?', 'How will you pick it up?'],
+    },
+    notes: {
+      sold: ['Получено {price}. Слот освободился.', 'Received {price}. The slot is free.'],
+      taken: ['Вещь забрал другой покупатель.', 'Another buyer picked it up.'],
+      closed: ['Переписка закрыта.', 'The chat was closed.'],
+      gone: ['Покупатель передумал.', 'The buyer changed their mind.'],
+      bought: ['Оплачено {price}. Покупка в гараже.', 'Paid {price}. It’s in your garage.'],
+    },
+    facts: {
+      tech: ['Работает.', 'It works.'],
+      clothing: ['Ткань целая.', 'The fabric is sound.'],
+      furniture: ['Стоит ровно.', 'It sits level.'],
+      original: ['Да, это оригинал.', 'Yes, it’s an original.'],
+      replica: ['Нет, это копия.', 'No, it’s a reproduction.'],
+      techFine: ['Проверил: всё работает.', 'I checked: everything works.'],
+      clothFine: ['Проверил: ткань целая.', 'I checked: the fabric is fine.'],
+      symNoPower: ['Питания нет. Причину не знаю.', 'No power. Not diagnosed.'],
+      symNoBoot: ['Не загружается.', 'It won’t boot.'],
+      holeClue: ['Дырка небольшая, у шва.', 'Small hole by the seam.'],
+      tearClue: ['Щель в пару сантиметров.', 'About two centimeters along the seam.'],
+      stainClue: ['Пятно небольшое.', 'There’s a small stain.'],
+      zipperClue: ['Молния заедает.', 'The zipper sticks.'],
+      clothCopy4: ['Пакет отдаю вместе с вещью.', 'The bag comes with it.'],
+      collectCopy2: ['Конверт тоже отдам.', 'The envelope is included.'],
+      bare: ['Только сама вещь.', 'Just the item.'],
+    },
+    base: {
+      stock: ['Да, ещё продаю.', 'Yes, it’s still available.'],
+      quote: ['Могу за {price}.', 'I can do {price}.'],
+      flaw: ['{fact}', '{fact}'],
+      pack: ['{fact}', '{fact}'],
+      detail: ['{fact}', '{fact}'],
+      agreed: ['Согласен на {price}.', 'Deal at {price}.'],
+      refused: ['Не договоримся. Оставлю себе.', 'No deal. I’ll keep it.'],
+      alreadySold: ['Уже продал. Сниму объявление.', 'It’s already sold.'],
+    },
+    buyers: {
+      pity: {
+        open: [
+          ['Привет! Вещь свободна? Выбираю для бабушки.', 'Hi! Still available? My neighbor asked me to look.'],
+          ['Ещё продаёте? У меня кот занял старую вещь.', 'Still selling? The dog claimed my last one.'],
+          ['Можно забрать? Обещал помочь знакомому.', 'Can I pick it up? I owe someone a favor.'],
+          ['Актуально? У меня на этой неделе скромный бюджет.', 'Available? My allowance is doing its best.'],
+        ],
+        talk: [
+          ['Заберу сам. У кошки насморк, она не поедет.', 'I’ll collect. The dog is on sofa rest.'],
+          ['Могу сегодня. Бабушка уже освободила место на табурете.', 'Today works. My neighbor cleared a whole coaster.'],
+          ['Приду пешком. Копилка не выделила на проезд.', 'I’ll walk. My wallet only approved one trip.'],
+          ['Приеду вовремя. Сосед одолжил будильник, но заберёт вечером.', 'I’ll come early. I’m borrowing a very punctual umbrella.'],
+        ],
+        trade: [
+          ['Записал {price}. Кошка согласовала только взглядом.', 'I penciled in {price}. The dog’s accountant is out.'],
+          ['Могу {price}. Бабушка сказала торговаться, даже если не надо.', 'I’ve got {price}. My aunt insists it’s a ceremonial offer.'],
+          ['Пусть {price}. После этой суммы копилке нужен отпуск.', 'Let’s say {price}. My wallet needs a lie-down.'],
+          ['Мой предел {price}. Остальное отложил на корм воображаемому коту.', 'I’ve got {price}. The rest is for my imaginary goldfish.'],
+        ],
+      },
+      offended: {
+        open: [
+          ['Привет. Ещё продаёте? Я не опоздал?', 'Hi. Still selling? I hope I’m not last again.'],
+          ['Вещь у вас? Вчера мне совсем не ответили.', 'Do you still have it? My last chat went quiet.'],
+          ['Ещё свободно? Короткое «нет» тоже считаю ответом.', 'Still available? A one-word no is fine this time.'],
+          ['Вещь никому не обещали? Я на всякий случай не обиделся.', 'It isn’t spoken for, is it? I haven’t taken offense yet.'],
+        ],
+        talk: [
+          ['Заберу сегодня. Почему именно сегодня так подозрительно звучит?', 'I’ll come today. Why does that sound like a confession?'],
+          ['Сам приду. Не потому, что вы так решили.', 'I’ll pick up. For the record, it was my idea.'],
+          ['Да, читаю. Точка в конце была обязательна?', 'I’m here. Was that full stop really necessary?'],
+          ['Договорились встретиться. Я выберу сторону тротуара.', 'I’ll meet you. I get to choose which way I face.'],
+        ],
+        trade: [
+          ['Сегодня {price}. Завтра обижусь и предложу больше.', 'Today it’s {price}. Tomorrow my pride adds a surcharge.'],
+          ['Давайте {price}. Нет, это не реванш за вчера.', 'Let’s do {price}. This isn’t about the punctuation.'],
+          ['Предлагаю {price}. Ваше молчание я уже пересчитал.', 'My offer is {price}. I’ve rounded down for dramatic pauses.'],
+          ['Будет {price}. Я уступил, но только своим калькулятором.', 'Make it {price}. I compromised with my own notebook.'],
+        ],
+      },
+      honest: {
+        open: [
+          ['Ещё продаёте? Я уже переставил под это кружки.', 'Still selling? I’ve moved all my mugs in anticipation.'],
+          ['Можно забрать? Я уже примерил вещь к полке.', 'Can I collect? I measured the shelf before asking.'],
+          ['Вещь ещё у вас? Решаюсь уже целый день.', 'Still got it? I’ve been thinking about it over lunch.'],
+          ['Актуально? Смотрю объявления вместо уборки.', 'Available? I’m technically meant to be folding laundry.'],
+        ],
+        talk: [
+          ['Сам заберу. С детства мечтал сказать это как коллекционер.', 'I’ll collect. I’ve been practicing my collector nod.'],
+          ['Приду с пакетом. Цвет выбирал дольше, чем вещь.', 'I’ll bring a tote. It had a longer audition than this.'],
+          ['Вопросов больше нет. Я их выписывал для солидности.', 'No more questions. The clipboard was just for show.'],
+          ['Заберу вечером. Мне до вечера надо захотеть ещё раз.', 'I’ll come later. I schedule a second impulse.'],
+        ],
+        trade: [
+          ['Пусть {price}. Я всё равно купил бы, просто изображаю выдержку.', 'Make it {price}. I practiced looking undecided in the mirror.'],
+          ['Могу {price}. Мне на самом деле нужна свободная коробка.', 'I have {price}. Honestly, I’m mostly here for the packaging.'],
+          ['За {price}. На возражение заранее написал себе ответ.', 'I’ll do {price}. I rehearsed both sides of this negotiation.'],
+          ['Давайте {price}. Это покупка на память о поиске скидки.', 'Let’s do {price}. I collect receipts for things I nearly skipped.'],
+        ],
+      },
+      lost: {
+        open: [
+          ['Вещь ещё у вас? Мне сюда, не в справку?', 'Still got it? I hope this isn’t the help desk.'],
+          ['Привет! Вещь свободна? Открыл не ту вкладку сначала.', 'Hi. Still available? I clicked the calendar first.'],
+          ['Ещё продаёте? Я правильно сюда нажал?', 'Are you selling this? I think I found the right button.'],
+          ['Можно забрать? Я ещё ищу, где тут начало переписки.', 'Can I collect? I’m looking for the start of the queue.'],
+        ],
+        talk: [
+          ['Заберу сам. А номер очереди мне кто напечатает?', 'I’ll collect. Does the waiting room have a ticket machine?'],
+          ['Всё понял. Куда мне приложить резюме к покупке?', 'Right. Do I need a covering letter for the shelf?'],
+          ['Подойду. Можно сначала вступить в кружок владельцев?', 'I can come. When’s the induction for owning one?'],
+          ['Да, заберу. А где кнопка перевести меня в соседнее окно?', 'I’ll take it. Am I supposed to ring a desk bell now?'],
+        ],
+        trade: [
+          ['Ставлю {price}. Это не шахматы, да?', 'I’ll put down {price}. Whose turn is it to roll?'],
+          ['Написал {price}. Подтвердите запись в журнале посещений.', 'I wrote {price}. Does that get stamped at reception?'],
+          ['Пусть {price}. Осталось вписать себя в список ожидания.', 'Let’s do {price}. Do I sign under present or absent?'],
+          ['Предлагаю {price}. В чате это цена или номер кабинета?', 'I offer {price}. Is that my total or my locker number?'],
+        ],
+      },
+      personal: {
+        open: [
+          ['Ещё продаёте? Вещь на фото мне знакома.', 'Still selling? That looks a little familiar.'],
+          ['Можно забрать? Цвет прямо как у моей любимой кружки.', 'Can I collect? It matches the good tea towel.'],
+          ['Привет! Вещь у вас? Кажется, мы уже переписывались.', 'Hi! Still got it? Your name rings a tiny bell.'],
+          ['Актуально? Мне знаком этот угол на фото.', 'Available? I swear I recognize that lampshade.'],
+        ],
+        talk: [
+          ['Заберу сам. Вы случайно не мой сосед по тишине?', 'I’ll collect. Are you the one with the quiet kettle?'],
+          ['Приду с сумкой. А вы сами ходите с розовым штоли?', 'I’ll bring a bag. Do you also dress to match your mugs?'],
+          ['Подойду. Только скажите, вы кофе размешиваете по часовой?', 'I can come. Quick question: do you alphabetize your tea?'],
+          ['Заберу. А с каким настроением вы складываете полотенца?', 'I’ll collect. Are you an emotional folder of towels?'],
+        ],
+        trade: [
+          ['Пусть {price}. Так вышло по числу пуговиц на халате.', 'Make it {price}. I asked the loose button for a quote.'],
+          ['Предлагаю {price}. Не угадывайте по сумме мой характер.', 'I offer {price}. That’s not my quiz score.'],
+          ['Давайте {price}. Другую сумму мой будильник не одобрил.', 'Let’s do {price}. It’s the only number my slippers trust.'],
+          ['Могу {price}. Обсуждать мой почерк при встрече необязательно.', 'I can do {price}. No need to review my handwriting in person.'],
+        ],
+      },
+      paranoid: {
+        open: [
+          ['Ещё продаёте? Это точно тот товар с фото?', 'Still selling? Is it definitely the one in the picture?'],
+          ['Вещь ещё здесь? Обновлял страницу, аккуратно.', 'Still there? I refreshed the page very carefully.'],
+          ['Всё ещё актуально? На фото не вижу обратную сторону.', 'Still available? The back isn’t in the photo.'],
+          ['Здравствуйте. Вещь у вас, не у знакомых?', 'Hi. Do you have it yourself, not a friend?'],
+        ],
+        talk: [
+          ['Заберу сам. А зачем объявлению столько углов на фото?', 'I’ll collect. Why is the listing looking at me from two angles?'],
+          ['Приду. Но сначала скажите, кто считал просмотры.', 'I can come. Tell me who’s been counting the clicks.'],
+          ['Да, заберу. А кружка на фоне в курсе сделки?', 'I’ll pick up. Did the lamp in the photo approve this?'],
+          ['Подойду. Слово «да» я пока оставлю неподписанным.', 'I’ll come. My yes is strictly off the record.'],
+        ],
+        trade: [
+          ['Могу {price}. Проверю, не повторяется ли сумма в других чатах.', 'I can do {price}. The other tabs had better not know.'],
+          ['Мои {price}. Не говорите калькулятору, что это окончательно.', 'I offer {price}. Don’t let the adding machine hear us.'],
+          ['Пусть {price}. Нули прикрыл ладонью, им так спокойнее.', 'Let’s do {price}. I’m covering the receipt until it calms down.'],
+          ['Запишите {price}. Бумажку потом переверните, чтоб не читала.', 'Write down {price}. Fold it once so the desk can’t peek.'],
+        ],
+      },
+      number: {
+        open: [
+          ['Ещё продаёте? Смотрю цену второй раз.', 'Still selling? I’m double-checking the figure.'],
+          ['Привет! Это цена за одну вещь?', 'Hi! Is that the price for one?'],
+          ['Актуально? Я пока выписал цифры.', 'Available? I’ve jotted down the numbers.'],
+          ['Вещь свободна? Цену вижу.', 'Still available? I can see the price.'],
+        ],
+        talk: [['…{n}', '…{n}'], ['{n}.', '{n}.'], ['{n}…', '{n}…'], ['?', '?']],
+        trade: [['{n}', '{n}'], ['{n}!', '{n}!'], ['{n}??', '{n}??'], ['{n}?', '{n}?']],
+      },
+      exact: {
+        open: [
+          ['Привет! Цена ещё актуальна?', 'Hi. Is that still the asking price?'],
+          ['Ещё продаёте? Подбираю точную сумму.', 'Still selling? I’m counting out the exact amount.'],
+          ['Можно забрать? Уже разложил мелочь по размеру.', 'Can I collect? I sorted the change into little piles.'],
+          ['Актуально? Мой калькулятор пока против округления.', 'Available? My adding machine wants the full number.'],
+        ],
+        talk: [
+          ['{n}? Сверяю по краю линейки.', '{n}? My ruler says this is close.'],
+          ['{n}? Карандашом, пока не окончательно.', '{n}? That’s the erasable version.'],
+          ['{n}? Я одну цифру поставил на пробу.', '{n}? One digit is still on probation.'],
+          ['{n}? Последние пять я ещё взвешиваю.', '{n}? The last digit needs a fitting.'],
+        ],
+        trade: [
+          ['{n}? После этого у меня остаётся ровно ни одной монеты.', '{n}? That leaves my change jar perfectly symmetrical.'],
+          ['{n}? На пять меньше не умещалось по клеточкам.', '{n}? A smaller number didn’t line up with the margin.'],
+          ['{n}? Теперь число целиком сидит на табурете.', '{n}? Now the digits fit on one bench.'],
+          ['{n}? Это финал, пока не нашёл мелочь в кармане.', '{n}? Final offer until I check my other sock.'],
+        ],
+      },
+      meta: {
+        open: [
+          ['Ещё продаёте? Впервые пишу из карточки.', 'Still selling? First time using this message button.'],
+          ['Привет. Моё сообщение дошло? Вещь ещё у вас?', 'Hi. Did that go through? Do you still have it?'],
+          ['Можно забрать? Тут, оказывается, отдельный чат.', 'Can I pick it up? I didn’t expect a whole inbox.'],
+          ['Актуально? Я сперва не заметил кнопку.', 'Available? Took me a moment to find the button.'],
+        ],
+        talk: [
+          ['Заберу сам. А переписка считается второй вещью?', 'I’ll collect. Is the conversation included in the weight?'],
+          ['Да, готов забрать. Это я создал чат или он сам?', 'I can pick up. Did I open this or did it hatch?'],
+          ['Уточню про встречу. Счётчик прочитанного будет присутствовать?', 'I’ll meet you. Does the unread dot need a chair?'],
+          ['Подойду. Как сказать «не печатает» кнопкой «печатает»?', 'I can come. Where’s the button for an awkward silence?'],
+        ],
+        trade: [
+          ['Давайте {price}. Это за вещь, чат оставьте себе.', 'Let’s do {price}. I’m not paying rent on the chat.'],
+          ['Могу {price}. А удалить объявление может само объявление?', 'I can do {price}. Does the listing get to hit unsubscribe?'],
+          ['Пусть {price}. Если мы оба боты, округление запрещено?', 'Make it {price}. Do our keyboards have to shake hands?'],
+          ['Пишу {price}. Сумма прочитана, а сама себя уже согласовала?', 'I typed {price}. Will the send button counteroffer?'],
+        ],
+      },
+      keys: {
+        open: [
+          ['Привет. Ещё продаёте? У меня пробел заедает.', 'Hi. Still selling? My space bar’s a bit sticky.'],
+          ['Ещё актуально? Пришлось убрать крошки с клавиатуры.', 'Still available? I had to brush off the crumbs first.'],
+          ['Можно взять? Извините за два вопросительных знака??', 'Can I buy it?? Sorry, the key stuck.'],
+          ['Вещь у вас? Пишу одной рукой, держу чашку.', 'Still got it? One hand’s on the mug.'],
+        ],
+        talk: [
+          ['Подойду. Если «ыы», это у меня чашка едет.', 'I’ll come. If I write “kkkk,” that’s my saucer.'],
+          ['Готов забрать. ааа, пробел отдохнул.', 'I can collect. nnnn, the space bar’s on break.'],
+          ['Сам приду. мммщ — это не адрес, это пробую кнопку.', 'I’ll come. “ppll” isn’t a place, just a key test.'],
+          ['Заберу вечером. ?? у меня вроде сам печатается.', 'Evening works. My keyboard added the extra hmmmmm.'],
+        ],
+        trade: [
+          ['{price}. ыырыааы', '{price}. jjjfll'],
+          ['{price}? аааа', '{price}? mmnnn'],
+          ['Пусть {price}. жжжк, клавиша довольна.', 'Make it {price}. kkk, the key approves.'],
+          ['Предлагаю {price}. апрапр согласен тоже.', 'I can do {price}. fggff signs underneath.'],
+        ],
+      },
+    },
+    sellers: {
+      fast: {
+        stock: [
+          ['Да, ещё продаю. Лучше забрать сегодня.', 'Yes. I’m trying to clear the shelf before dinner.'],
+          ['Вещь свободна. Могу отдать сразу.', 'Still available. I’ve already got it by the door.'],
+          ['Да, у меня. Вечером будет поздно.', 'Yes, it’s here. Earlier would save me a trip.'],
+        ],
+        quote: [
+          ['За {price}, если заберёте сегодня.', 'I can do {price}. Quick pickup saves me packing.'],
+          ['Уступлю до {price}, лишь бы не откладывать.', 'It’s {price} if we don’t need another appointment.'],
+          ['Могу за {price}. Важнее освободить место.', 'How about {price}? I need the table back.'],
+        ],
+        flaw: [
+          ['{fact} Чинить некогда.', '{fact} I won’t have time to fix it.'],
+          ['{fact} Указал сразу, чтобы зря не ездить.', '{fact} I’d rather save you a trip.'],
+          ['{fact} Отдаю как есть.', '{fact} I’ve priced it as it is.'],
+        ],
+        pack: [
+          ['{fact} Уже приготовил.', '{fact} I’ve got it ready to go.'],
+          ['{fact} Так быстрее будет забрать.', '{fact} It’ll save us finding another one.'],
+          ['{fact} Всё у двери.', '{fact} It’s waiting by the door.'],
+        ],
+        detail: [
+          ['{fact} Можете посмотреть сегодня.', '{fact} You can check before dinner.'],
+          ['{fact} Ждать проверки до завтра не могу.', '{fact} Tomorrow won’t work for a viewing.'],
+          ['{fact} Больше проверить не успел.', '{fact} That’s what I could check in time.'],
+        ],
+      },
+      firm: {
+        stock: [
+          ['Да, в продаже. Объявление обновил утром.', 'Yes. I keep the listing current.'],
+          ['Да, у меня. Пока только спрашивали.', 'Still here. There haven’t been any firm offers.'],
+          ['Вещь ещё свободна. Резерв не ставлю.', 'It’s available. I’m not holding it for anyone.'],
+        ],
+        quote: [
+          ['Цена {price}. Сравнил с похожими объявлениями.', 'It’s {price}. I checked what similar ones go for.'],
+          ['Останусь на {price}. Состояние уже учтено.', 'I’ll stick to {price}. That reflects the condition.'],
+          ['Ровно {price}. Сумму менять не буду.', 'It’s {price}, with nothing extra or off.'],
+        ],
+        flaw: [
+          ['{fact} Это уже учтено в цене.', '{fact} That’s part of the asking price.'],
+          ['{fact} Проверял только то, что указано.', '{fact} I’m only quoting what I’ve checked.'],
+          ['{fact} Перед покупкой можно посмотреть.', '{fact} You’re welcome to inspect it first.'],
+        ],
+        pack: [
+          ['{fact} Доплаты за него нет.', '{fact} It’s included in the price.'],
+          ['{fact} Больше ничего в комплекте.', '{fact} There are no other extras.'],
+          ['{fact} Можно проверить при встрече.', '{fact} You can check when you collect.'],
+        ],
+        detail: [
+          ['{fact} Поэтому поставил такую цену.', '{fact} That’s how I settled on the price.'],
+          ['{fact} Можете сверить при осмотре.', '{fact} Take a look before you decide.'],
+          ['{fact} Другого не обещаю.', '{fact} I can’t vouch for anything beyond that.'],
+        ],
+      },
+      shady: {
+        stock: [
+          ['Да, продаю. Объявление ещё не трогал.', 'Yes. I haven’t needed to change the listing.'],
+          ['Вещь у меня. Одно фото уже добавил.', 'Still here. I’ve put up the photo I have.'],
+          ['Да, можно забрать. Детали лучше в переписке.', 'Yes, it’s available. Let’s keep the details here.'],
+        ],
+        quote: [
+          ['Оставлю {price}. Других условий нет.', 'It’s {price}. I’d rather keep it simple.'],
+          ['Цену не меняю: {price}. Дальше на ваше усмотрение.', 'It’s {price}. Up to you from here.'],
+          ['Только {price}. Не люблю пересчитывать после объявления.', 'Still {price}. I don’t revise prices after posting.'],
+        ],
+        flaw: [
+          ['{fact} Пометка в объявлении старая.', '{fact} The listing text is out of date.'],
+          ['{fact} В описании просто перестраховался.', '{fact} I was cautious when posting.'],
+          ['{fact} С прошлого раза ничего не повторилось.', '{fact} It hasn’t happened since I checked.'],
+        ],
+        pack: [
+          ['{fact} Внутри больше ничего.', '{fact} I haven’t put anything else in it.'],
+          ['{fact} Про упаковку не спрашивал прежнего владельца.', '{fact} I didn’t ask who packed it originally.'],
+          ['{fact} Остальное не нашёл.', '{fact} I only found what’s in the listing.'],
+        ],
+        detail: [
+          ['{fact} Лишних проверок не делал.', '{fact} I haven’t run any extra checks.'],
+          ['{fact} Мне хватило одного осмотра.', '{fact} I only looked it over once.'],
+          ['{fact} Подробности лучше оценить при встрече.', '{fact} Take a closer look at pickup.'],
+        ],
+      },
+    },
+    odd: {
+      pity: [['До вечера жду кота.', 'The dog has first refusal.'], ['Бабушка следит за сметой.', 'My aunt audits the drawer.'], ['У копилки тоже отпуск.', 'The purse is on sick leave.']],
+      offended: [['Могли спросить раньше.', 'That took a moment.'], ['Точка прозвучала резко.', 'The comma felt personal.'], ['Завтра обижусь дороже.', 'Tomorrow my pride charges interest.']],
+      honest: [['Долго решался ответить.', 'I drafted that twice.'], ['Просто освобождаю табурет.', 'Honestly, I only wanted the cushion.'], ['Даже паузу репетировал.', 'I practiced looking surprised.']],
+      lost: [['Я правильно открыл?', 'Is this the right window?'], ['Подпись сюда или рядом?', 'Does this need a visitor badge?'], ['Где взять талон на беседу?', 'Do I stamp my offer at reception?']],
+      personal: [['Знакомый у вас аватар.', 'That picture looks familiar.'], ['Вы тоже сортируете полотенца?', 'Do you name your mugs too?'], ['У вас шторы одобряют?', 'Has your kettle met my kettle?']],
+      paranoid: [['Фото случайно не зеркальное?', 'Was that the same picture twice?'], ['Только не при лампе.', 'Keep it out of the calendar.'], ['Калькулятору ни слова.', 'The stapler can’t know.']],
+      number: [['Я пока считаю.', 'I’m keeping a tally.'], ['{n}', '{n}'], ['?', '?']],
+      exact: [['Считал без округления.', 'I used exact change.'], ['{n}? Мелочь на испытании.', '{n}? The last digit’s on trial.'], ['{n}? Ровнее не помещается.', '{n}? That lines up with the ruler.']],
+      meta: [['Кнопка сработала, похоже.', 'Looks like send worked.'], ['А кто создал чат?', 'Did the window invite us?'], ['Счётчик тоже торгуется?', 'Can my unread dot get a discount?']],
+      keys: [['Пробел заедает немного.', 'A crumb’s in the keyboard.'], ['ыырыааы', 'nnnjjnn'], ['аааа??', 'vvvfff??']],
+    },
+    bursts: [
+      ['?', '?'], ['🫖', '🧦'], ['🧶', '🪑'], ['🫙', '🥄'], ['🧺', '🫧'],
+      ['апрапр', 'asffg'], ['жжжк', 'zzzkh'], ['ллопп', 'ppkll'], ['ыырыааы', 'jjjraaw'], ['мммщ', 'mmnnh'],
+      ['Кружка уехала.', 'My coaster slipped.'], ['Не то окошко.', 'Wrong little window.'],
+      ['Зажал пробел.', 'The space bar won.'], ['Чайник ответил.', 'My spoon chimed in.'],
+      ['Стол прочитал.', 'The desk saw that.'], ['Курсор потерялся.', 'The arrow escaped.'],
+      ['Я тут?', 'Am I still here?'], ['Ой, тоже ушло.', 'That got sent as well.'],
+      ['Например, это пауза.', 'For example, a short pause.'], ['Привет ещё раз.', 'Hello again, apparently.'],
+    ],
+  };
+})(window.Perekup);
